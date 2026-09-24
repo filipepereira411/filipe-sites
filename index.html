@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acesso ao Site</title>
+    <!-- Carrega a biblioteca do Supabase diretamente pelo navegador -->
+    <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+
+    <div id="auth-container">
+        <h2>Entrar no Site</h2>
+        <p>Introduza o seu e-mail para receber o link de acesso.</p>
+        <form id="login-form">
+            <label for="email">E-mail:</label>
+            <input type="email" id="email" required placeholder="exemplo@email.com">
+            <button type="submit">Enviar Link de Acesso</button>
+        </form>
+        <p id="mensagem" style="color: green;"></p>
+    </div>
+
+    <div id="conteudo-privado" style="display: none;">
+        <h2>Bem-vindo à área exclusiva! 🎉</h2>
+        <p>Este conteúdo só aparece para quem confirmou o e-mail.</p>
+        <button id="btn-sair">Sair da Conta</button>
+    </div>
+
+    <script>
+        // 1. Configuração do Supabase (Substitua pelos dados do seu painel Supabase)
+        const SUPABASE_URL = "SUA_SUPABASE_URL";
+        const SUPABASE_ANON_KEY = "SUA_SUPABASE_ANON_KEY";
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const form = document.getElementById('login-form');
+        const mensagem = document.getElementById('mensagem');
+        const authContainer = document.getElementById('auth-container');
+        const conteudoPrivado = document.getElementById('conteudo-privado');
+
+        // 2. Enviar o link de acesso por e-mail ao submeter o formulário
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+
+            const { error } = await supabase.auth.signInWithOtp({
+                email: email,
+                options: {
+                    // Redireciona o utilizador de volta para o seu site após clicar no e-mail
+                    emailRedirectTo: window.location.href 
+                }
+            });
+
+            if (error) {
+                mensagem.style.color = "red";
+                mensagem.textContent = "Erro: " + error.message;
+            } else {
+                mensagem.style.color = "green";
+                mensagem.textContent = "Verifique o seu e-mail! Enviámos um link de acesso.";
+            }
+        });
+
+        // 3. Verificar automaticamente se o utilizador já está logado
+        async function verificarSessao() {
+            const { data: { session } } = await supabase.auth.getSession();
+            
+            if (session) {
+                // Utilizador está logado: mostra o conteúdo e esconde o formulário
+                authContainer.style.display = 'none';
+                conteudoPrivado.style.display = 'block';
+            } else {
+                // Utilizador não está logado
+                authContainer.style.display = 'block';
+                conteudoPrivado.style.display = 'none';
+            }
+        }
+
+        // Executa a verificação ao carregar a página
+        verificarSessao();
+
+        // 4. Botão de Sair
+        document.getElementById('btn-sair').addEventListener('click', async () => {
+            await supabase.auth.signOut();
+            window.location.reload(); // Atualiza a página para bloquear o acesso
+        });
+    </script>
+</body>
+</html>
